@@ -1,14 +1,21 @@
 # Privacy and permissions
 
-Applies to the bundled source version 1.1.1. Review later versions before installing them.
+Version 1.3.0 · Independent userscript by Roman Piliuta.
 
-## Data processed locally
+## What the script reads
 
-- The script inspects clones of the page's text, JSON and event-stream `fetch` responses, not only one dedicated search endpoint. Those responses may contain conversation content.
-- Only detected query strings are added to the panel's in-memory list. The script does not deliberately persist full response bodies or query history.
-- A detected string is copied to the system clipboard only when Copy is clicked. Clipboard history, sync and other software may retain it independently.
-- The last dragged panel coordinates are saved under `cgpt-fanout-position` in the current site's `localStorage`. The site and other same-origin scripts may read that value. Clearing that key removes the saved position.
-- Closing/reloading the page discards this script's in-memory list. This does not delete any data retained by ChatGPT, the browser, clipboard tools or Tampermonkey.
+On the two matched ChatGPT origins, in the top frame, it observes copies of same-origin fetch responses. These include SSE/NDJSON/JSONL streams and selected JSON or plain-text POST responses on conversation, chat, turn, completion and response paths. It also listens to messages on the page's own chatgpt.com WebSockets and reads only streamed reply items. Responses can include personal conversation data. The script does not read request bodies. It examines structured fields and buffers pieces of split messages temporarily; it does not save raw responses to disk.
+
+The tab keeps up to 30 response groups in memory, including detected strings, search captions, source labels, model labels when available and local sequence numbers. A stream parser may temporarily hold turn identifiers. Changing chats inside the same page does not automatically erase earlier entries. The panel is part of the page DOM, so text on screen can be visible to the page and other scripts. Collapsing the panel is not deletion.
+
+## Storage, exports and deletion
+
+When the page loads a conversation, the viewer can inspect a copy. The script sends no requests of its own. The response may contain the complete conversation; only assistant and tool messages after the latest user message in the selected branch are checked for queries.
+
+- Dragging saves only the panel coordinates in the site's `localStorage` under `cgpt-fanout-position`.
+- Copy writes the selected response's strings to the system clipboard. CSV and JSON create local downloads only when clicked. Files contain response number, model label, batch number, query and source field. Query text may include personal information.
+- Clear drops the visible history and ignores later events from already monitored streams. Closing or refreshing the tab also clears in-memory history. These actions do not erase downloaded files, clipboard history, the saved panel position or data stored by other services.
+- To remove the coordinates, remove that one key from the site's local storage. To stop observation, disable the script in Tampermonkey and reload open ChatGPT tabs.
 
 ## Network and updates
 
@@ -22,9 +29,10 @@ Tampermonkey may independently contact the configured GitHub raw URLs to check a
 | --- | --- |
 | `@match https://chatgpt.com/*` | Run on ChatGPT pages. |
 | `@match https://chat.openai.com/*` | Legacy ChatGPT address. |
-| `unsafeWindow` | Access and wrap the page's `fetch`. |
+| `unsafeWindow` | Access and wrap the page's `fetch` and `WebSocket`. |
 | `GM_addStyle` | Style the floating panel. |
-| `GM_setClipboard` | Copy the detected strings on request. |
+| `GM_setClipboard` | Write the selected list on Copy. |
+| `@noframes` | Avoid running inside embedded frames. |
 | `@run-at document-start` | Try to install the wrapper before page requests. |
 
 No API key, cookies export, credential collection, remote query storage or telemetry is implemented. This describes the bundled script, not the privacy policies of ChatGPT, GitHub, the browser or Tampermonkey.

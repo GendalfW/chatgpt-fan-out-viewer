@@ -1,93 +1,72 @@
 # ChatGPT Fan-Out Viewer
 
-[Українською](README.uk.md) 
+[Українською](README.uk.md) · [Install with Tampermonkey](https://raw.githubusercontent.com/GendalfW/chatgpt-fan-out-viewer/main/ChatGPT-Fan-Out-Viewer.user.js) · [Privacy](PRIVACY.md) · [Changes](CHANGELOG.md)
 
-A dependency-free Tampermonkey userscript that displays search-query strings found in ChatGPT's browser-visible `fetch` responses. Useful for exploring query rewriting and observable search fan-out.
+**v1.3.0** · A movable panel for inspecting search queries exposed in ChatGPT web responses. Compare two prompts, see which terms appeared together, and copy or download the results. No API key, build step or server.
 
-**Experimental, unofficial diagnostic tool.** This is not an OpenAI API or a complete record of server-side searches. The counter measures unique detected strings, not search calls. A zero count does not prove that no search happened.
+## Install or upgrade
 
-## Install
+1. Install [Tampermonkey](https://www.tampermonkey.net/) and allow it to run on [chatgpt.com](https://chatgpt.com/).
+2. Open the **Install with Tampermonkey** link above and confirm. If you see plain code, replace the entire template in a new script with that code. If upgrading a manual copy, edit the existing entry instead of enabling two copies.
+3. Reload ChatGPT, start a new conversation and request a web search. For an upgrade, check the version in the Tampermonkey dashboard.
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/) for your desktop browser.
-2. [Open the userscript](https://raw.githubusercontent.com/GendalfW/chatgpt-fan-out-viewer/main/ChatGPT-Fan-Out-Viewer.user.js) and confirm installation in Tampermonkey.
-3. If you see plain code instead, copy the complete file into Tampermonkey → Create a new script, replacing the starter template, then save.
-4. Reload [ChatGPT](https://chatgpt.com/) **before** sending a new prompt. Enable web search for your test if it is available.
+## Automatic updates from GitHub
 
-The installation link will work after the maintainer publishes the repository at the address above. For another owner, repository name or branch, update links and the userscript metadata first.
+Tampermonkey checks the [script on main](https://raw.githubusercontent.com/GendalfW/chatgpt-fan-out-viewer/main/ChatGPT-Fan-Out-Viewer.user.js) on its own schedule. Enable update checks in Tampermonkey and for this script. Existing v1.1.1 installs from this repository already have the required URLs.
 
-Updating a manually installed copy? Replace the existing script in Tampermonkey rather than running two copies. The name and namespace are unchanged.
+To check now, run the update check from the Tampermonkey menu. Confirm if prompted, verify the version in the dashboard and reload open ChatGPT tabs. If your local copy lacks the update URLs, install once from the link above.
 
-## Use
+## Compare two responses
 
-- The panel starts in the top-right corner.
-- Drag the header to move it within the browser viewport. The last dragged position is saved locally for that origin.
-- Click `−` to collapse or `+` to expand. Copy and Clear are hidden when collapsed.
-- `Копіювати` (Copy) copies one detected query per line.
-- `Очистити` (Clear) resets the list and counter; an active stream may add further items.
+Try “Find official opening hours for three Amsterdam museums.” Then ask “Which of those museums open late on Fridays?” Select each response in the drop-down and compare the terms. The wording, number of results and availability of query fields can vary.
 
-Panel labels are currently Ukrainian. Queries retain their original language. The list accumulates during the current page lifetime, including in-app navigation; reload or Clear to reset. The collapsed state is not persisted.
-
-## How detection works
-
-The script wraps the page's `fetch`, passes requests through unchanged, and inspects cloned responses advertised as JSON, text or event streams. It parses JSON lines/SSE `data:` lines and recursively checks these field names:
-
-- `search_query`, `search_queries`, `searches`, `web_search_queries`;
-- `q` or `query` under keys containing `search`, `browse` or `web`.
-
-It also attempts to parse complete JSON strings nested in those responses. Matching strings are trimmed and deduplicated; empty strings and strings over 500 characters are ignored. Query text is inserted into the UI with `textContent`, not executed as code.
-
-## Limits and compatibility
-
-- Server-only operations cannot be observed. WebSocket, XHR and workers are not instrumented; a `fetch` reference captured before script startup may also be missed.
-- Internal fields and transports can change without notice. Unsupported formats, fragmented inner JSON and schema changes can cause missed queries.
-- Detection is heuristic, not authenticated provenance. Matching fields can occur in other payloads or examples inside chat content, producing false positives.
-- Duplicate query strings count once, even if used repeatedly. The total is not a ranking signal, a billable-call count or an exhaustive fan-out metric.
-- Already completed conversations are not deliberately fetched or replayed. Data may appear if ChatGPT happens to load a matching payload after startup; historical completeness is not guaranteed.
-- Copying a response stream adds some local processing and memory overhead.
-- The userscript targets desktop Tampermonkey on `chatgpt.com` and legacy `chat.openai.com`. Browser execution-world restrictions and other intercepting extensions can prevent interception. There is no validated cross-browser compatibility matrix.
-
-## Privacy and permissions
-
-No API key, analytics, telemetry, external runtime dependency or query-upload endpoint is included. Query strings stay in page-lifetime memory unless you copy them. The panel position is stored in the site's `localStorage`, not a private vault. See [PRIVACY.md](PRIVACY.md) for scope and permissions.
-
-The GitHub distribution includes `@updateURL` and `@downloadURL`. Tampermonkey can contact GitHub to check/download updates according to its own settings; this does not upload detected queries. Review the code and update policy before installing.
-
-## Troubleshooting
-
-| Symptom | Check |
+| Control | What it does |
 | --- | --- |
-| No panel | Enable the script and Tampermonkey's permission to run on ChatGPT; reload the tab. |
-| Panel but no queries | Send a fresh web-search prompt. Unsupported transports or unexposed query fields can leave the list empty. |
-| Unexpected entries | Field-name matching is heuristic; examples or unrelated payloads can match. Do not treat the list as verified tool-call logs. |
-| Duplicate panels or errors | Disable older copies and other request-intercepting scripts, then reload. |
-| Panel position needs resetting | On ChatGPT, run `localStorage.removeItem('cgpt-fanout-position')` in the browser console, then reload. This removes only the saved position. |
+| Title and number | Drag to move. The count is the selected response’s unique query strings. |
+| − / + | Collapse or expand. The counter stays visible. |
+| Response selector | Switch between the latest 30 groups in this tab. A new stream selects its own group. |
+| Copy | Copy one query per line. Without exact queries, copies ChatGPT's search captions. |
+| CSV / JSON | Download the selected response. Hover a query to see its source field. |
+| Clear | Clear all groups, including the visible results of unfinished streams. |
 
-When reporting a bug, include browser and Tampermonkey versions, userscript version and a reproducible non-sensitive prompt. Do not post full conversation exports, HAR files, session tokens or private query data.
+The UI follows the browser language: Ukrainian for `uk`, English otherwise. The top-right panel remembers its last dragged position. Group history survives in-page navigation until you clear or reload.
 
-## Checks
+## Reading the result
 
-With Node.js installed, from the repository root:
+- **Response** is a local sequence number. Separate fetch responses start separate groups; explicit turn IDs can split a stream further. Retries may create extra groups. A group is not proof of a one-to-one mapping to a prompt.
+- **Batch** is an incoming parsed event with at least one new query in that response. It is not a verified search-engine request. Repeated strings are counted only once per response, after trimming, with case preserved.
+- **Model** comes from response metadata when present. Missing values stay blank. The parser does not whitelist models or infer them from prompt text.
+- **No queries detected** means the stream had no supported matches. **Some data was skipped** indicates a parsing, limit or stream problem. Without a matching stream the panel can remain idle. None of these states proves search did not run.
+
+### Export format
+
+Each JSON object or CSV row contains `response`, `model`, `batch`, `query`, `source`. CSV uses UTF-8 with BOM, quotes fields and prefixes formula-like cells with an apostrophe. Use JSON for unmodified trimmed strings. Exports do not include original prompts, full messages or account IDs.
+
+## Detection and limits
+
+The script reads copies of same-origin fetch streams and selected POST responses. It supports search metadata (`message.metadata.search_model_queries.queries`), `web_search_call.action.queries` when the action is `search`, common search fields, selected JSON patches, and some split web-tool arguments. SSE framing, UTF-8 chunk boundaries and argument fragments are handled separately. A supported API-shaped example does not imply that ChatGPT web uses that schema.
+
+The script skips ordinary chat text and reads only streamed replies on the page's chatgpt.com WebSockets. It does not instrument XHR, workers or server-only operations. Some generic event envelopes can still cause false matches. Format changes, early requests and truncated fields can cause omissions. Limits: 500 unique entries per group, 2,000 UTF-16 units per string, 24 unfinished argument buffers per response, roughly one million units per buffered event, argument or plain JSON body. This is a diagnostic sample, not a complete search log.
+
+## Troubleshooting and checks
+
+The script also reads compact fast/slow web commands and system1_search_query. It checks the last buffered record if the stream breaks.
+
+Saved ChatGPT chats often omit query text, and follow-up search batches may never be sent to the browser. Keep the script running **before** you send the prompt.
+
+A `~` before the count means that ChatGPT sent no exact query text, only its own **search captions**: short descriptions of each step, such as “Checking reviews on Trustpilot”. They show what was being searched, but they are not the strings sent to the search engine. Exports mark them with `search_caption` in the `source` field. This is what GPT-6.3 Astra returned in the December 2026 chats checked so far.
+
+When the page reloads a chat, the viewer reads the last reply on the selected branch as **Saved chat**. It keeps the live reply selected unless the saved copy has more captions. Keep the tab in front while ChatGPT answers: switching away can make the page drop the stream.
+
+If the panel is missing, check site access and reload. If it stays empty, try a fresh web search and disable other fetch wrappers. For a bug report, share versions and a non-sensitive reproduction, not a full network capture or private conversation. [Report an issue](https://github.com/GendalfW/chatgpt-fan-out-viewer/issues).
+
+Run with Node.js 20+ from the repository root:
 
 ```sh
 node --check ChatGPT-Fan-Out-Viewer.user.js
 node tests/smoke.test.cjs
 ```
 
-These dependency-free synthetic checks cover extraction, deduplication, streamed UTF-8 chunks, positioning and drag-position persistence using a simulated environment. They do **not** establish current live ChatGPT compatibility or visual correctness. Before a release, manually verify install, a fresh search, copying, clearing, collapse/expand, dragging, resizing and restoration after reload.
+Tests use simulated fetch responses and controls. Verify installation, streamed queries, controls and position manually with your browser and Tampermonkey. No live model or browser compatibility guarantee.
 
-## Project files
-
-| File | Purpose |
-| --- | --- |
-| `ChatGPT-Fan-Out-Viewer.user.js` | Installable script |
-| `README.md`, `README.uk.md` | English and Ukrainian documentation |
-| `PRIVACY.md` | Data handling and permissions |
-| `CHANGELOG.md` | Release history |
-| `LICENSE` | MIT license |
-| `tests/smoke.test.cjs` | Dependency-free synthetic checks |
-
-No build, package manager, server or GitHub Pages deployment is required.
-
-## License and attribution
-
-[MIT](LICENSE) © 2026 Roman Piliuta. Independent project; not affiliated with or endorsed by OpenAI or Tampermonkey. Product names belong to their respective owners.
+[MIT](LICENSE) © 2026 Roman Piliuta. Independent project, not affiliated with OpenAI or Tampermonkey.
