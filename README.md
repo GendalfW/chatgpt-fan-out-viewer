@@ -2,7 +2,38 @@
 
 [Українською](README.uk.md) · [Install with Tampermonkey](https://raw.githubusercontent.com/GendalfW/chatgpt-fan-out-viewer/main/ChatGPT-Fan-Out-Viewer.user.js) · [Privacy](PRIVACY.md) · [Changes](CHANGELOG.md)
 
-**v1.3.0** · A movable panel for inspecting search queries exposed in ChatGPT web responses. Compare two prompts, see which terms appeared together, and copy or download the results. No API key, build step or server.
+**v1.3.0** · A movable panel for inspecting search queries and search captions exposed in ChatGPT web responses. Compare two prompts, see which terms appeared together, and copy or download the results. No API key, build step or server.
+
+## Supported models and search data
+
+Compatibility in v1.3.0, based on the maintainer's December 2026 testing: **GPT-6.3 Astra exposes search directions (captions), while the older models tested expose exact fan-out queries.**
+
+| ChatGPT model | What the viewer shows | Counter / export |
+| --- | --- | --- |
+| GPT-6.3 Astra (`gpt-6.3-astra-wm`) | Search directions: ChatGPT's descriptions of individual search steps. Exact query strings were not observed. | `~N` / `source=search_caption` |
+| GPT-6.2 (`gpt-6-2`) | Exact fan-out queries | `N` / query source |
+| GPT-6.2 Sol | Exact fan-out queries | `N` / query source |
+| GPT-6.2 Astra | Exact fan-out queries | `N` / query source |
+| GPT-6.1 Sol | Exact fan-out queries | `N` / query source |
+| GPT-6.1 Astra | Exact fan-out queries | `N` / query source |
+| GPT-5.6 | Exact fan-out queries | `N` / query source |
+| GPT-5.5 | Exact fan-out queries | `N` / query source |
+| GPT-5.4 | Exact fan-out queries | `N` / query source |
+| GPT-5.3 | Exact fan-out queries | `N` / query source |
+| Other older models tested | Exact fan-out queries | `N` / query source |
+
+The older-model rows reflect the maintainer's reported result for older models as a group; they are not a separate certification of every variant. The viewer has no model whitelist and uses the same detection logic for new and older models. The counter can still be zero, or show captions instead, if a particular response does not expose exact queries.
+
+### What is displayed for any model
+
+| Data received by the browser | Panel and export |
+| --- | --- |
+| Exact web-search strings (e.g. `search_model_queries.queries`, `appData.items[].queries`, `fast\|…` / `slow\|…` commands) | Unique query strings, a numeric counter, copy and CSV/JSON with the source field. |
+| Image-search strings (`image_search_query`) | Query text marked “image search”; exported with `source=image_search_query`. |
+| Search captions (`type: web_search` with a `label`), without exact queries | Unique descriptions of ChatGPT's search steps, counter `~N`, copy and CSV/JSON with `source=search_caption`. They are not exact fan-out queries. |
+| Neither query strings nor captions | Counter `0`; search may still have taken place. |
+
+If exact queries and captions are both available for the selected response, v1.3.0 displays and exports the queries. The model label is taken from response metadata when available. The script cannot recover queries that ChatGPT keeps server-side, and its output does not establish the total number of search requests. Search data can differ between Chat and Work modes, sessions and individual responses.
 
 ## Install or upgrade
 
@@ -22,7 +53,7 @@ Try “Find official opening hours for three Amsterdam museums.” Then ask “W
 
 | Control | What it does |
 | --- | --- |
-| Title and number | Drag to move. The count is the selected response’s unique query strings. |
+| Title and number | Drag to move. Counts unique queries, or captions with `~` if no exact queries were found. |
 | − / + | Collapse or expand. The counter stays visible. |
 | Response selector | Switch between the latest 30 groups in this tab. A new stream selects its own group. |
 | Copy | Copy one query per line. Without exact queries, copies ChatGPT's search captions. |
@@ -54,7 +85,7 @@ The script also reads compact fast/slow web commands and system1_search_query. I
 
 Saved ChatGPT chats often omit query text, and follow-up search batches may never be sent to the browser. Keep the script running **before** you send the prompt.
 
-A `~` before the count means that ChatGPT sent no exact query text, only its own **search captions**: short descriptions of each step, such as “Checking reviews on Trustpilot”. They show what was being searched, but they are not the strings sent to the search engine. Exports mark them with `search_caption` in the `source` field. This is what GPT-6.3 Astra returned in the December 2026 chats checked so far.
+A `~` before the count means that ChatGPT sent no exact query text, only its own **search captions**: short descriptions of each step, such as “Checking reviews on Trustpilot”. They show what was being searched, but they are not the strings sent to the search engine. Exports mark them with `search_caption` in the `source` field. See the model compatibility table above.
 
 When the page reloads a chat, the viewer reads the last reply on the selected branch as **Saved chat**. It keeps the live reply selected unless the saved copy has more captions. Keep the tab in front while ChatGPT answers: switching away can make the page drop the stream.
 
